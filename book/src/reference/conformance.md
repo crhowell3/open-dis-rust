@@ -15,6 +15,9 @@ ideally with a packet capture.
 - **Round-trip tests.** Every PDU has tests that encode it, decode the result, and
   check that the bytes match. These tests catch bugs where encoding and decoding
   may differ, but it fails to catch cases where both follow the same wrong layout.
+- **Golden-byte tests.** The Entity State, Fire, Detonation, Transmitter, Signal and
+  Receiver PDUs, in DIS 7 and DIS 6, are checked field by field, in both directions,
+  against octets encoded by another DIS implementation (`tests/golden.rs`).
 
 ## What has been checked and matches
 

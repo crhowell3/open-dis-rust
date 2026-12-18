@@ -23,9 +23,20 @@ tests:
 | `round_trip_is_byte_identical` | Encoding, decoding and encoding again produces identical bytes and an identical header. |
 | `rejects_wrong_pdu_type` | Decoding a different PDU type as this one fails. |
 
-The **default length** test is the only one that checks the crate against the standard,
-and only for an empty PDU. Its expected size should be worked out from the
-standard by hand.
+Apart from the golden-byte tests below, the **default length** test is the only one that
+checks the crate against the standard, and only for an empty PDU. Its expected size should
+be worked out from the standard by hand.
+
+### Golden-byte fixtures
+
+`tests/golden.rs` holds fixtures for the Entity State, Fire, Detonation, Transmitter,
+Signal and Receiver PDUs, in DIS 7 and DIS 6, encoded by another DIS implementation. Each
+fixture is checked in both directions, as described in [Golden-byte tests](#golden-byte-tests):
+the fixture's values must encode to its exact octets, and its octets must decode to those
+values, field by field. The decoded PDU must then encode back to the same octets, padding
+included. Between them, the fixtures cover articulated and attached part records, a beam
+antenna pattern, modulation parameters, variable transmitter parameter records, and signal
+data whose length in bits is not a multiple of 32.
 
 ### Enumeration tests
 
