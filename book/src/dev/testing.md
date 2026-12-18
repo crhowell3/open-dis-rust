@@ -39,6 +39,34 @@ them, and a few far-off ones.
 A few modules, including `pdu_header.rs` and `constants.rs` have their own unit tests
 for specific behavior such as `get_pdu_type`.
 
+### Malformed input tests
+
+A receiver has to decode whatever arrives from the network. Two test files check that no input
+makes decoding panic or ask for memory without bound. Both start from valid PDUs of
+every type, kept in `tests/support/mod.rs`: a default PDU of each type, plus PDUs
+whose lists, optional fields and variable records are filled, so that their counts
+and lengths are on the wire.
+
+| File | Checks |
+| --- | --- |
+| `tests/malformed_input.rs` | Each field width at each offset set to zero, to its largest value, to its top bit alone and to 8192 and 8193; every prefix of every PDU, with the length field as it was and set to the prefix's length; random changes (octets overwritten, inserted or removed, random length fields); and datagrams that mix PDUs, changed PDUs and garbage. Every input goes through `AnyPdu::deserialize` or `AnyPdu::deserialize_all` and must decode or fail with an error, never panic. Anything that decodes must re-encode without panicking, and `deserialize_all` must reach the end of the datagram. |
+| `tests/decode_allocation.rs` | Every field of every PDU set to the same extreme values, in the PDU as it is and in the PDU padded with zeros to 8192 octets, while a counting allocator measures the most memory the decode holds at once. Lists are read into vectors sized from their count fields, so this checks that the counts are limited before anything is allocated. |
+
+`decode_allocation.rs` must contain only this test, because its allocator counts
+every allocation in the process. Another test with the same need goes in a file of
+its own.
+
+The inputs are generated from fixed seeds, so a failure is repeatable. Each failure is
+reported with its input as hex. The default run takes a few seconds. A longer run tries
+many more random changes:
+
+```shell
+cargo test --release --test malformed_input -- --ignored
+```
+
+A new PDU type needs a seed in `tests/support/mod.rs`, and the test
+`every_pdu_type_has_a_seed` fails until it has one.
+
 ## What round-trip tests cannot catch
 
 A round-trip test passes whenever the encoder and decoder agree, even if both are wrong.
@@ -143,7 +171,9 @@ are.
 ## Fuzzing
 
 Decoding must never panic no matter what bytes arrive. The crate's lints rule out most
-panics, but fuzzing checks for the rest along with unbounded memory use.
+panics, and the [malformed input tests](#malformed-input-tests) check the rest
+deterministically, along with unbounded memory use. A coverage-guided fuzzer explores
+further.
 [cargo-fuzz](https://rust-fuzz.github.io/book/cargo-fuzz.html) works well for this. A
 useful target decodes arbitrary bytes as each PDU type and, when decoding succeeds,
 checks that encoding the result reproduces the input:
