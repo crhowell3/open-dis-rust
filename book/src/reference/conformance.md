@@ -15,6 +15,10 @@ ideally with a packet capture.
 - **Round-trip tests.** Every PDU has tests that encode it, decode the result, and
   check that the bytes match. These tests catch bugs where encoding and decoding
   may differ, but it fails to catch cases where both follow the same wrong layout.
+- **Malformed input tests.** PDUs of every type, with fields set to extreme values,
+  truncated, changed at random and bundled with garbage, must decode or fail with an
+  error, never panic, and no decode may hold more than 1 MiB at once, no matter what the
+  count fields say. See [Testing Strategy](../dev/testing.md#malformed-input-tests).
 
 ## What has been checked and matches
 
